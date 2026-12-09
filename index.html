@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"></script>
+    <link rel="manifest" href="manifest.json">
+
+    <script>
+    // Chroma key por canvas: quita el verde de un video, sin shaders
+    let contadorCanvas = 0;
+    AFRAME.registerComponent('chroma', {
+        schema: {
+            src: { type: 'selector' },
+            key: { type: 'color', default: '#00ff00' },
+            w: { default: 480 },
+            h: { default: 270 },
+            tol: { default: 100 },
+            soft: { default: 40 }
+        },
+        init: function () {
+            const d = this.data;
+            this.canvas = document.createElement('canvas');
+            this.canvas.id = 'cv' + (contadorCanvas++);
+            this.canvas.width = d.w;
+            this.canvas.height = d.h;
+            this.canvas.style.display = 'none';
+            document.body.appendChild(this.canvas);
+            this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
+
+            const c = new THREE.Color(d.key);
+            this.kr = Math.round(c.r * 255);
+            this.kg = Math.round(c.g * 255);
+            this.kb = Math.round(c.b * 255);
+
+            this.el.setAttribute('material',
+                'shader: flat; src: #' + this.canvas.id + '; transparent: true; side: double');
+        },
+        tick: function () {
+            const v = this.data.src;
+            if (!v || v.readyState < 2) return;
+            const w = this.data.w, h = this.data.h;
+            this.ctx.drawImage(v, 0, 0, w, h);
+            const img = this.ctx.getImageData(0, 0, w, h);
+            const p = img.data;
+            const tol = this.data.tol, soft = this.data.soft;
+            for (let i = 0; i < p.length; i += 4) {
+                const dr = p[i] - this.kr;
+                const dg = p[i + 1] - this.kg;
+                const db = p[i + 2] - this.kb;
+                const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+                if (dist < tol) p[i + 3] = 0;
+                else if (dist < tol + soft) p[i + 3] = ((dist - tol) / soft) * 255;
+            }
+            this.ctx.putImageData(img, 0, 0);
+            const mesh = this.el.getObject3D('mesh');
+            if (mesh && mesh.material && mesh.material.map) {
+                mesh.material.map.needsUpdate = true;
+            }
+        }
+    });
+    </script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+
+    
+  }
+</script>
+</head>
+<script>
+const diag = document.querySelector('#diag');
+let errores = '';
+let visto = false;
+window.addEventListener('error', e => { errores = 'ERROR: ' + e.message; });
+marcador.addEventListener('markerFound', () => { visto = true; });
+setInterval(() => {
+  const cv = document.querySelector('#cv0');
+  diag.textContent =
+    'marcador visto: ' + visto + '\n' +
+    'Richard: listo=' + videoRichard.readyState + ' pausado=' + videoRichard.paused + '\n' +
+    'Child: listo=' + videoChild.readyState + ' pausado=' + videoChild.paused + '\n' +
+    'canvas creado: ' + (cv ? 'si' : 'NO') + '\n' + errores;
+}, 500);
+</script>
+<body style="margin: 0; overflow: hidden;">
+
+    <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;">
+
+        <a-assets timeout="10000">
+            <video id="clipRichard" src="Richard2.mp4" loop muted playsinline webkit-playsinline preload="auto"></video>
+            <video id="clipChild" src="Child.mp4" loop muted playsinline webkit-playsinline preload="auto"></video>
+        </a-assets>
+
+        <a-entity camera></a-entity>
+
+        <!-- Richard (izquierda) -->
+        <a-plane chroma="src: #clipRichard; key: #00ff00; w: 480; h: 270"
+        width="0.9" height="0.51"
+        position="-0.45 0.2 -0.1" rotation="-45 0 0"></a-plane>
+
+        <!-- Child (derecha) -->
+        <a-plane chroma="src: #clipChild; key: #00ff40; w: 270; h: 480"
+        width="0.5" height="0.89"
+        position="0.4 0.35 -0.1" rotation="-45 0 0"></a-plane>
+
+        </a-marker>
+
+    </a-scene>
+
+    <audio id="musica" src="Music1.mp3" loop preload="auto"></audio>
+
+    <button id="iniciar" style="position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:999; padding:16px 28px; font-size:18px;">
+        Toca para comenzar
+    </button>
+
+    <script>
+    const videoRichard = document.querySelector('#clipRichard');
+    const videoChild = document.querySelector('#clipChild');
+    const musica = document.querySelector('#musica');
+    const marcador = document.querySelector('#marcador');
+    const boton = document.querySelector('#iniciar');
+    let activo = false;
+
+    boton.addEventListener('click', () => {
+        activo = true;
+        boton.style.display = 'none';
+    });
+
+    marcador.addEventListener('markerFound', () => {
+        videoRichard.play();
+        videoChild.play();
+        if (activo) musica.play();
+    });
+
+    marcador.addEventListener('markerLost', () => {
+        videoRichard.pause();
+        videoChild.pause();
+        musica.pause();
+    });
+    </script>
+
+</body>
+</html>

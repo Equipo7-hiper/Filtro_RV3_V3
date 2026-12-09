@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js"></script>
+</head>
+<body style="margin: 0; overflow: hidden;">
+
+    <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;">
+
+        <a-assets timeout="10000">
+            <video id="clipRichard" src="Richard2.mp4" loop muted playsinline webkit-playsinline preload="auto"></video>
+            <video id="clipChild" src="Child.mp4" loop muted playsinline webkit-playsinline preload="auto"></video>
+        </a-assets>
+
+        <a-entity camera></a-entity>
+
+        <a-marker preset="hiro" id="marcador">
+            <!-- Cubo rojo de referencia -->
+            <a-box position="0 0.3 0" scale="0.3 0.3 0.3" material="color: red"></a-box>
+
+            <!-- Richard SIN chroma key (se verá con fondo verde) -->
+            <a-plane material="shader: flat; src: #clipRichard"
+                width="0.9" height="0.51"
+                position="-0.7 0.3 0" rotation="-90 0 0"></a-plane>
+
+            <!-- Child SIN chroma key (se verá con fondo verde) -->
+            <a-plane material="shader: flat; src: #clipChild"
+                width="0.4" height="0.71"
+                position="0.7 0.3 0" rotation="-90 0 0"></a-plane>
+        </a-marker>
+
+    </a-scene>
+
+    <!-- Texto de diagnóstico en pantalla -->
+    <div id="info" style="position:fixed; top:0; left:0; z-index:999; background:rgba(0,0,0,0.7); color:#0f0; font:14px monospace; padding:8px; white-space:pre;">esperando marcador...</div>
+
+    <script>
+    const r = document.querySelector('#clipRichard');
+    const c = document.querySelector('#clipChild');
+    const info = document.querySelector('#info');
+    const marcador = document.querySelector('#marcador');
+    let msg = '';
+
+    marcador.addEventListener('markerFound', () => {
+        r.play().catch(e => msg = 'Error Richard: ' + e.message);
+        c.play().catch(e => msg = 'Error Child: ' + e.message);
+    });
+
+    setInterval(() => {
+        info.textContent =
+            'Richard: listo=' + r.readyState + ' pausado=' + r.paused + ' error=' + (r.error ? r.error.code : 'no') + '\n' +
+            'Child: listo=' + c.readyState + ' pausado=' + c.paused + ' error=' + (c.error ? c.error.code : 'no') + '\n' + msg;
+    }, 500);
+    </script>
+
+</body>
+</html>
