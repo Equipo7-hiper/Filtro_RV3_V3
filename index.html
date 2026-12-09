@@ -68,21 +68,7 @@
   }
 </script>
 </head>
-<script>
-const diag = document.querySelector('#diag');
-let errores = '';
-let visto = false;
-window.addEventListener('error', e => { errores = 'ERROR: ' + e.message; });
-marcador.addEventListener('markerFound', () => { visto = true; });
-setInterval(() => {
-  const cv = document.querySelector('#cv0');
-  diag.textContent =
-    'marcador visto: ' + visto + '\n' +
-    'Richard: listo=' + videoRichard.readyState + ' pausado=' + videoRichard.paused + '\n' +
-    'Child: listo=' + videoChild.readyState + ' pausado=' + videoChild.paused + '\n' +
-    'canvas creado: ' + (cv ? 'si' : 'NO') + '\n' + errores;
-}, 500);
-</script>
+
 <body style="margin: 0; overflow: hidden;">
 
     <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;">
@@ -93,6 +79,8 @@ setInterval(() => {
         </a-assets>
 
         <a-entity camera></a-entity>
+
+        <a-marker preset="hiro" id="marcador">
 
         <!-- Richard (izquierda) -->
         <a-plane chroma="src: #clipRichard; key: #00ff00; w: 480; h: 270"
